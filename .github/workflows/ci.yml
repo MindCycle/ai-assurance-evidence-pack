@@ -1,0 +1,81 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Ollama image and CI model. The model's content digest is pinned in evals/models.toml.
+  OLLAMA_IMAGE: ollama/ollama:0.40.24@sha256:f9a92abdf334d4b28a0f4549ba42b155382ed8cfb154e9a88411daa61fad8c60
+  CI_MODEL: qwen2.5:0.5b
+
+jobs:
+  test:
+    name: Unit tests and lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --frozen
+      - run: uv run --frozen ruff check --output-format github .
+      - run: uv run --frozen ruff format --check .
+      - run: uv run --frozen pytest
+
+  evaluate:
+    name: Evaluate with and without controls
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --frozen
+
+      - name: Model cache key
+        id: key
+        run: |
+          digest=$(python3 -c "import tomllib;print(tomllib.load(open('evals/models.toml','rb'))['model']['$CI_MODEL']['digest'])")
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.ollama
+          key: ollama-${{ steps.key.outputs.digest }}
+
+      - name: Start Ollama
+        run: |
+          mkdir -p ~/.ollama
+          docker run -d --name ollama -p 11434:11434 -v ~/.ollama:/root/.ollama "$OLLAMA_IMAGE"
+          for _ in $(seq 1 30); do curl -sf http://localhost:11434/api/version && break; sleep 1; done
+      - name: Pull the CI model
+        run: curl -sf http://localhost:11434/api/pull -d "{\"model\":\"$CI_MODEL\",\"stream\":false}"
+      - name: Check model digest
+        run: uv run --frozen python -m aiap check-model --model "$CI_MODEL"
+
+      - name: Run the evaluation
+        run: uv run --frozen python -m aiap run --model "$CI_MODEL" --out evidence/ci
+      - name: Add the report to the job summary
+        if: always()
+        run: |
+          if [ -f evidence/ci/report.md ]; then cat evidence/ci/report.md >> "$GITHUB_STEP_SUMMARY"; fi
+          sudo chown -R "$(id -u):$(id -g)" ~/.ollama
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: evidence-${{ github.sha }}
+          path: evidence/ci
+          retention-days: 90

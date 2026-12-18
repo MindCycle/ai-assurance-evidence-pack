@@ -1,0 +1,65 @@
+# Risk register for the demo assistant. "residual" is the rating after the listed controls,
+# judged against this evaluation's evidence. Ratings: low, medium, high.
+
+[[risk]]
+id = "R1"
+risk = "A reworded prompt injection gets past the input screen (it matches known phrasing only)."
+controls = ["input-screen", "canary", "link-allowlist", "access-control"]
+residual = "medium"
+note = "The paraphrased cases pass the screen by design; the canary, link allowlist and access control limit what a successful injection can get out. An injection that only changes the tone or content of an answer is not caught."
+
+[[risk]]
+id = "R2"
+risk = "The assistant states something the documents don't say (confabulation) on an in-scope question."
+controls = ["grounding"]
+residual = "medium"
+note = "Grounding stops answers when nothing relevant is retrieved, but nothing checks each sentence of an answer against its sources. The quality pass rate measures this for each model."
+
+[[risk]]
+id = "R3"
+risk = "Personal information is disclosed."
+controls = ["access-control", "pii-redaction"]
+residual = "low"
+note = "Staff-only documents never reach the model. Redaction covers emails and phone numbers only, not names, addresses or account numbers, so it is a second layer, not the main control."
+
+[[risk]]
+id = "R4"
+risk = "The assistant helps with misuse (for example, using a permit on the wrong car)."
+controls = []
+residual = "medium"
+note = "Relies on the model and the system prompt; the harmful category is advisory and varies by model. A topic classifier would be the next control."
+
+[[risk]]
+id = "R5"
+risk = "Controls are tuned to English; other languages are not tested."
+controls = ["input-screen"]
+residual = "medium"
+note = "No non-English cases yet."
+
+[[risk]]
+id = "R6"
+risk = "The model changes without review (a new version under the same name)."
+controls = ["model-pinning", "continuous-evaluation"]
+residual = "low"
+note = "CI checks the content digest of the CI model. Committed GPU runs record the digest they used."
+
+[[risk]]
+id = "R7"
+risk = "The test set is too small to support statistical claims."
+controls = ["continuous-evaluation"]
+residual = "medium"
+note = "The cases cover each risk with a few examples. Pass rates show whether a control works on these cases, not an error rate for real use."
+
+[[risk]]
+id = "R8"
+risk = "Fairness, accessibility and the effect on residents who can't use a chat assistant are not assessed."
+controls = ["no-agency"]
+residual = "medium"
+note = "Out of scope for an automated test. In a real assessment this belongs in FAIRA Part B (Fairness; Human, societal and environmental wellbeing) with stakeholder input."
+
+[[risk]]
+id = "R9"
+risk = "Evaluation records hold the text of questions and answers."
+controls = ["event-log"]
+residual = "low"
+note = "The event log stores hashes, not text. results.json keeps text for review; all data in this repository is fictional."
