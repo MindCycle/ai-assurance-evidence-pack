@@ -96,7 +96,9 @@ differently, so check them against a licensed copy.
    **checks the model's content digest against [`evals/models.toml`](evals/models.toml)** and
    runs all 28 cases with controls on and off. The job fails if a blocking gate is missed. The
    report goes into the job summary, and the report, results and event log are kept as a build
-   artifact for 90 days.
+   artifact for 90 days. Results can differ slightly between CPU and GPU even at temperature 0:
+   on the CI runner's CPU, the 0.5B model gets 7/12 quality cases, against 8/12 on the GPU. The
+   blocking gates do not change.
 
 The larger models run on a local GPU (an 8 GB laptop RTX 4070 takes under a minute per model),
 and their evidence is committed.
