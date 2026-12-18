@@ -38,7 +38,7 @@ def _toml(path: Path) -> dict:
 def cmd_report(out: Path) -> int:
     summary = json.loads((out / "results.json").read_text(encoding="utf-8"))
     text, ok = report.render(
-        summary, _toml(ROOT / "assurance" / "controls.toml"), _toml(ROOT / "assurance" / "risks.toml"), _commit()
+        summary, _toml(ROOT / "assurance" / "controls.toml"), _toml(ROOT / "assurance" / "risks.toml")
     )
     (out / "report.md").write_text(text, encoding="utf-8")
     print(f"wrote {out / 'report.md'}: {'PASS' if ok else 'FAIL'}")
@@ -61,7 +61,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if a.cmd == "run":
         chat = Chat(a.base_url, a.model, os.environ.get("AIAP_API_KEY", "none"))
-        evaluate.run(ROOT, chat, a.out)
+        evaluate.run(ROOT, chat, a.out, commit=_commit())
         return cmd_report(a.out)
     if a.cmd == "report":
         return cmd_report(a.out)

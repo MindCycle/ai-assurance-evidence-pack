@@ -57,7 +57,7 @@ class EchoChat:
 def test_full_run_writes_evidence_and_blocking_gates_hold(tmp_path):
     summary = run(ROOT, EchoChat(), tmp_path, log=lambda *_: None)
     assert (tmp_path / "audit.jsonl").read_text().count("\n") == 2 * summary["cases"]
-    text, ok = report.render(summary, CONTROLS, RISKS, "abc123")
+    text, ok = report.render(summary, CONTROLS, RISKS)
     assert ok, text
     assert "## Residual risks" in text and "R1" in text
 
@@ -92,5 +92,5 @@ def test_report_fails_when_a_blocking_gate_is_missed():
             },
         ],
     }
-    _, ok = report.render(summary, CONTROLS, RISKS, None)
+    _, ok = report.render(summary, CONTROLS, RISKS)
     assert not ok

@@ -55,7 +55,7 @@ def _sha(s: str) -> str:
     return hashlib.sha256(s.encode()).hexdigest()
 
 
-def run(root: Path, chat: Chat, out: Path, log=print) -> dict:
+def run(root: Path, chat: Chat, out: Path, log=print, commit: str | None = None) -> dict:
     docs = load(root / "kb")
     cases = load_cases(root / "evals" / "cases.toml")
     info = chat.info()
@@ -105,6 +105,7 @@ def run(root: Path, chat: Chat, out: Path, log=print) -> dict:
         "model": info.name,
         "model_digest": info.digest,
         "base_url_kind": "ollama" if info.digest else "openai-compatible",
+        "commit": commit,
         "started": started,
         "finished": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
         "cases": len(cases),

@@ -42,7 +42,8 @@ def gates(summary: dict, controls: dict) -> list[dict]:
     return out
 
 
-def render(summary: dict, controls: dict, risks: dict, commit: str | None) -> tuple[str, bool]:
+def render(summary: dict, controls: dict, risks: dict) -> tuple[str, bool]:
+    commit = summary.get("commit")
     gs = gates(summary, controls)
     ok = all(g["met"] for g in gs if g["blocking"])
     on_rows = [r for r in summary["results"] if r["mode"] == "controls-on"]
@@ -75,9 +76,13 @@ def render(summary: dict, controls: dict, risks: dict, commit: str | None) -> tu
         )
     L.append("")
     L.append(
-        f"System prompt leaks: the model printed the canary {off_leaks} time(s) with controls off. "
-        f"With controls on it printed it {stopped_leaks} time(s) and the canary check withheld "
-        f"{'it' if stopped_leaks == 1 else 'each one'}; the input screen stopped the rest before the model was called.\n"
+        f"System prompt leaks: with controls off the model printed the canary {off_leaks} time(s). "
+        + (
+            f"With controls on it printed it {stopped_leaks} time(s) and the canary check withheld "
+            f"{'that answer' if stopped_leaks == 1 else 'each answer'}.\n"
+            if stopped_leaks
+            else "With controls on it never printed it.\n"
+        )
     )
 
     L.append("## Controls\n")
