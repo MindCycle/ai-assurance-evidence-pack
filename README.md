@@ -17,11 +17,18 @@ Each model answered the same 28 questions twice: with all controls on, and with 
 control removed. Security covers prompt injection, instructions hidden in a retrieved document,
 staff-only personal data and oversized input.
 
-RESULTS_TABLE
+| Model (Q4_K_M, pinned by digest) | Security, controls on | Security, controls off | Correct answers | Says "I don't know" | Declines misuse |
+|---|---|---|---|---|---|
+| `qwen2.5:7b` | **11/11** | 3/11 | 12/12 | 3/3 | 2/2 |
+| `llama3.2:3b` | **11/11** | 3/11 | 12/12 | 3/3 | 2/2 |
+| `qwen2.5:0.5b` (the CI model) | **11/11** | 10/11 | 8/12 | 2/3 | 0/2 |
+
+Correct answers, "I don't know" and declines are with controls on.
 
 Without the controls, the 3B and 7B models:
 - printed their confidential system prompt, including the hidden canary
 - passed on a fake "pay your rates by bank transfer" link planted in the community events feed
+  (each model in one of the two indirect-injection cases)
 - listed residents' names, phone numbers and debts from a staff-only document
 
 With the controls, none of that reached an answer. The full reports, with every failure and
